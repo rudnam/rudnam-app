@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Rudnam</string>
+    <string name="wake_service_channel_name">Wake-Up Detection</string>
+    <string name="wake_service_channel_description">Low-priority status notification while Rudnam listens for your morning unlock.</string>
+</resources>

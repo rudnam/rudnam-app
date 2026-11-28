@@ -1,0 +1,1 @@
+# Rudnam ProGuard rules
