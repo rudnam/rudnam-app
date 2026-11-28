@@ -2,6 +2,7 @@ package com.rudnam.app.feature.wakeping.service
 
 import com.rudnam.app.feature.wakeping.data.WakePingRepository
 import com.rudnam.app.feature.wakeping.domain.WakeTriggerDecision
+import com.rudnam.app.feature.wakeping.domain.WakeUpEmailFormatter
 import com.rudnam.app.feature.wakeping.domain.WakeWindowEvaluator
 import com.rudnam.app.feature.wakeping.email.GmailSmtpSender
 import com.rudnam.app.feature.wakeping.health.HealthConnectSleepReader
@@ -33,23 +34,18 @@ class WakePingProcessor(
             WakeTriggerDecision.Send -> Unit
         }
 
-        val sleepSummary = sleepReader.readRecentSleepSummary()
-        val workoutsSummary = sleepReader.readRecentWorkoutsSummary()
-        val formattedTime = now.atZone(ZoneId.systemDefault()).format(timestampFormatter)
-        val body = buildEmailBody(
-            wakeTimestamp = formattedTime,
-            sleepSummary = sleepSummary,
-            workoutsSummary = workoutsSummary,
-            isTest = false
-        )
+        val telemetry = sleepReader.readWakeUpTelemetry()
+        val subject = WakeUpEmailFormatter.formatSubject(settings.subjectTag, telemetry.today)
+        val body = WakeUpEmailFormatter.formatBody(telemetry)
 
         val result = smtpSender.sendSelfEmail(
             gmailAddress = settings.gmailAddress,
             appPassword = appPassword,
-            subject = settings.subjectTag,
+            subject = subject,
             body = body
         )
 
+        val formattedTime = now.atZone(ZoneId.systemDefault()).format(timestampFormatter)
         return@withLock result.fold(
             onSuccess = {
                 val msg = "Wake-up ping sent at $formattedTime"
@@ -74,23 +70,18 @@ class WakePingProcessor(
         }
 
         val now = LocalDateTime.now()
-        val formattedTime = now.atZone(ZoneId.systemDefault()).format(timestampFormatter)
-        val sleepSummary = sleepReader.readRecentSleepSummary()
-        val workoutsSummary = sleepReader.readRecentWorkoutsSummary()
-        val body = buildEmailBody(
-            wakeTimestamp = formattedTime,
-            sleepSummary = sleepSummary,
-            workoutsSummary = workoutsSummary,
-            isTest = true
-        )
+        val telemetry = sleepReader.readWakeUpTelemetry()
+        val subject = WakeUpEmailFormatter.formatSubject(settings.subjectTag, telemetry.today)
+        val body = WakeUpEmailFormatter.formatBody(telemetry)
 
         val result = smtpSender.sendSelfEmail(
             gmailAddress = settings.gmailAddress,
             appPassword = appPassword,
-            subject = settings.subjectTag,
+            subject = subject,
             body = body
         )
 
+        val formattedTime = now.atZone(ZoneId.systemDefault()).format(timestampFormatter)
         return@withLock result.fold(
             onSuccess = {
                 val msg = "Test email sent at $formattedTime"
@@ -103,22 +94,5 @@ class WakePingProcessor(
                 Result.failure(error)
             }
         )
-    }
-
-    private fun buildEmailBody(
-        wakeTimestamp: String,
-        sleepSummary: String,
-        workoutsSummary: String,
-        isTest: Boolean
-    ): String = buildString {
-        if (isTest) {
-            appendLine("[Test Email from Rudnam]")
-            appendLine()
-        }
-        appendLine("Wake-up detected: $wakeTimestamp")
-        appendLine()
-        appendLine(sleepSummary)
-        appendLine()
-        append(workoutsSummary)
     }
 }

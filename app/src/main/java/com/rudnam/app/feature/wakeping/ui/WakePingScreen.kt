@@ -158,6 +158,7 @@ fun WakePingScreen(
             item {
                 HealthConnectCard(
                     status = state.healthConnectStatus,
+                    totalPermissions = appContainer.healthConnectSleepReader.requiredPermissions.size,
                     onGrantClick = {
                         healthConnectPermissionLauncher.launch(
                             appContainer.healthConnectSleepReader.requiredPermissions
@@ -314,6 +315,7 @@ private fun ServiceStatusCard(
 @Composable
 private fun HealthConnectCard(
     status: HealthConnectStatus,
+    totalPermissions: Int,
     onGrantClick: () -> Unit,
     onInstallClick: () -> Unit
 ) {
@@ -326,13 +328,10 @@ private fun HealthConnectCard(
         ) {
             Text("Health Connect (Optional)", style = MaterialTheme.typography.titleMedium)
             val statusText = when (status) {
-                HealthConnectStatus.AvailableAllGranted -> "Sleep & exercise permissions granted"
-                is HealthConnectStatus.AvailablePartiallyGranted -> {
-                    val sleepState = if (status.sleepGranted) "granted" else "not granted"
-                    val exerciseState = if (status.exerciseGranted) "granted" else "not granted"
-                    "Partial access (Sleep: $sleepState, Exercise: $exerciseState)"
-                }
-                HealthConnectStatus.AvailableNotGranted -> "Sleep & exercise permissions not granted yet"
+                HealthConnectStatus.AvailableAllGranted -> "All $totalPermissions health permissions granted"
+                is HealthConnectStatus.AvailablePartiallyGranted ->
+                    "Partial access (${status.grantedCount} / ${status.totalCount} permissions granted)"
+                HealthConnectStatus.AvailableNotGranted -> "Health Connect permissions not granted yet"
                 HealthConnectStatus.NotInstalled -> "Health Connect app not installed or needs update"
                 HealthConnectStatus.NotSupported -> "Health Connect unavailable on this device"
             }
@@ -346,7 +345,7 @@ private fun HealthConnectCard(
                 HealthConnectStatus.AvailableNotGranted,
                 is HealthConnectStatus.AvailablePartiallyGranted -> {
                     FilledTonalButton(onClick = onGrantClick) {
-                        Text("Grant Sleep & Exercise Permissions")
+                        Text("Grant Health Connect Permissions")
                     }
                 }
                 HealthConnectStatus.NotInstalled -> {
@@ -482,7 +481,7 @@ private fun TestingActionsCard(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text("Send Test Email")
+                        Text("Send Test [WakeUp] Email")
                     }
                 }
 
