@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.rudnam.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.rudnam.app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("RUDNAM_VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("RUDNAM_VERSION_NAME") ?: "1.0.0"
 

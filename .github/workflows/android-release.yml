@@ -22,6 +22,8 @@ jobs:
     environment: android-release
     permissions:
       contents: write
+    outputs:
+      tag: ${{ steps.create_release.outputs.tag }}
     env:
       UPLOAD_CERT_SHA256: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
       GH_TOKEN: ${{ github.token }}
@@ -66,6 +68,7 @@ jobs:
         run: rm -rf keystore
 
       - name: Create GitHub release
+        id: create_release
         env:
           RUDNAM_VERSION_CODE: ${{ inputs.version_code }}
           RUDNAM_VERSION_NAME: ${{ inputs.version_name }}
@@ -77,3 +80,10 @@ jobs:
             --title "Android $RUDNAM_VERSION_NAME" \
             --notes "versionCode $RUDNAM_VERSION_CODE. Upload rudnam-$RUDNAM_VERSION_NAME.aab in Google Play Console for a Play Store release." \
             "rudnam-$RUDNAM_VERSION_NAME.apk" "rudnam-$RUDNAM_VERSION_NAME.aab"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  play:
+    needs: release
+    uses: ./.github/workflows/android-play.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}

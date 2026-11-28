@@ -31,4 +31,4 @@ Releases are built and signed like `samfran` and `rudwallet` using a git-ignored
 ./build.sh install    # installs rudnam.apk via adb
 ```
 
-CI runs `.github/workflows/ci.yml` on every push/PR. Trigger `.github/workflows/android-release.yml` via GitHub Actions (`workflow_dispatch`) to build, sign, and publish `rudnam-<version>.aab` and `rudnam-<version>.apk` to a GitHub Release (`android-<versionCode>`), then upload the `.aab` in Google Play Console.
+CI runs `.github/workflows/ci.yml` on every push/PR. Trigger `.github/workflows/android-release.yml` via GitHub Actions (`workflow_dispatch`) to build, sign, and publish `rudnam-<version>.aab` and `rudnam-<version>.apk` to a GitHub Release (`android-<versionCode>`), then automatically upload the `.aab` to Google Play's `internal` track via `.github/workflows/android-play.yml` and `play-upload.sh` (using GitHub OIDC + GCP Workload Identity Federation via `GCP_WORKLOAD_IDENTITY_PROVIDER` and `PLAY_SERVICE_ACCOUNT` in the `android-release` environment).
