@@ -13,6 +13,7 @@ import com.rudnam.app.home.HomeScreen
 @Composable
 fun RudnamNavHost(
     appContainer: AppContainer,
+    onStartPlayUpdate: () -> Unit = {},
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController()
 ) {
@@ -24,6 +25,8 @@ fun RudnamNavHost(
         composable(RudnamDestination.Home.route) {
             HomeScreen(
                 wakePingRepository = appContainer.wakePingRepository,
+                appUpdateRepository = appContainer.appUpdateRepository,
+                onStartPlayUpdate = onStartPlayUpdate,
                 onOpenWakePing = {
                     navController.navigate(RudnamDestination.WakePing.route)
                 }

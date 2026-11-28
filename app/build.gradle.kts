@@ -52,6 +52,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -92,6 +93,8 @@ dependencies {
     implementation(libs.android.mail)
     implementation(libs.android.activation)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.play.app.update.ktx)
+    implementation(libs.androidx.fragment.ktx)
 
     testImplementation(libs.junit)
 }

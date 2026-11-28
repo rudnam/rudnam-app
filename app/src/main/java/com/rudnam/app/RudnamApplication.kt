@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import com.rudnam.app.core.data.SecurePrefs
 import com.rudnam.app.core.data.rudnamDataStore
+import com.rudnam.app.core.update.AppUpdateRepository
 import com.rudnam.app.feature.wakeping.data.WakePingRepository
 import com.rudnam.app.feature.wakeping.email.GmailSmtpSender
 import com.rudnam.app.feature.wakeping.health.HealthConnectSleepReader
@@ -23,6 +24,11 @@ class AppContainer(context: Context) {
     val wakePingRepository = WakePingRepository(
         dataStore = appContext.rudnamDataStore,
         securePrefs = securePrefs
+    )
+
+    val appUpdateRepository = AppUpdateRepository(
+        context = appContext,
+        dataStore = appContext.rudnamDataStore
     )
 
     val healthConnectSleepReader = HealthConnectSleepReader(appContext)
