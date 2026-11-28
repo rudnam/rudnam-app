@@ -13,3 +13,9 @@ captures/
 .externalNativeBuild/
 
 !gradle/wrapper/gradle-wrapper.jar
+
+keystore/
+rudnam.aab
+rudnam.apk
+rudnam-*.aab
+rudnam-*.apk

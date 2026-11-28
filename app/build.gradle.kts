@@ -12,15 +12,28 @@ android {
         applicationId = "com.rudnam.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = (System.getenv("RUDNAM_VERSION_CODE") ?: "1").toInt()
+        versionName = System.getenv("RUDNAM_VERSION_NAME") ?: "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("keystore/rudnam.jks")
+            keyAlias = "rudnam"
+            storePassword = System.getenv("RUDNAM_KEYSTORE_PASSWORD")
+            keyPassword = System.getenv("RUDNAM_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            if (System.getenv("RUDNAM_KEYSTORE_PASSWORD") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -21,3 +21,14 @@ A personal, feature-modular Android app built with Kotlin, Jetpack Compose, and 
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
 ```
+
+## Play Store Release
+
+Releases are built and signed like `samfran` and `rudwallet` using a git-ignored upload keystore (`keystore/rudnam.jks` + `keystore/keystore.properties`). **Back up `keystore/` somewhere safe**—without it, updates cannot be uploaded to Google Play.
+
+```bash
+./build.sh            # builds signed rudnam.aab (Play Store) and rudnam.apk
+./build.sh install    # installs rudnam.apk via adb
+```
+
+CI runs `.github/workflows/ci.yml` on every push/PR. Trigger `.github/workflows/android-release.yml` via GitHub Actions (`workflow_dispatch`) to build, sign, and publish `rudnam-<version>.aab` and `rudnam-<version>.apk` to a GitHub Release (`android-<versionCode>`), then upload the `.aab` in Google Play Console.

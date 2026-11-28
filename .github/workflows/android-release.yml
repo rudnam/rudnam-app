@@ -1,0 +1,79 @@
+name: Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: Integer versionCode (must exceed previous Play Store upload)
+        required: true
+        default: "1"
+      version_name:
+        description: Version name shown to users (e.g. 1.0.0)
+        required: true
+        default: "1.0.0"
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: android-release
+    permissions:
+      contents: write
+    env:
+      UPLOAD_CERT_SHA256: ${{ vars.ANDROID_UPLOAD_CERT_SHA256 }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Put the signing key in place
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          [[ -n $KEYSTORE && -n $STORE_PASSWORD && -n $KEY_PASSWORD ]] || { echo "::error::The android-release environment is missing its secrets"; exit 1; }
+          [[ $UPLOAD_CERT_SHA256 =~ ^[0-9a-fA-F]{64}$ ]] || { echo "::error::Set the ANDROID_UPLOAD_CERT_SHA256 variable"; exit 1; }
+          umask 077
+          mkdir -p keystore
+          base64 -d <<<"$KEYSTORE" > keystore/rudnam.jks
+          printf 'storePassword=%s\nkeyPassword=%s\n' "$STORE_PASSWORD" "$KEY_PASSWORD" > keystore/keystore.properties
+
+      - name: Build signed AAB and APK
+        env:
+          RUDNAM_VERSION_CODE: ${{ inputs.version_code }}
+          RUDNAM_VERSION_NAME: ${{ inputs.version_name }}
+        run: ./build.sh
+
+      - name: Check the signature
+        run: |
+          apksigner=$(printf "%s\n" "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs rudnam.apk | tee /dev/stderr |
+            grep -qi "certificate SHA-256 digest: $UPLOAD_CERT_SHA256" ||
+            { echo "::error::rudnam.apk isn't signed with the upload key"; exit 1; }
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf keystore
+
+      - name: Create GitHub release
+        env:
+          RUDNAM_VERSION_CODE: ${{ inputs.version_code }}
+          RUDNAM_VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          tag="android-$RUDNAM_VERSION_CODE"
+          cp rudnam.apk "rudnam-$RUDNAM_VERSION_NAME.apk"
+          cp rudnam.aab "rudnam-$RUDNAM_VERSION_NAME.aab"
+          gh release create "$tag" --target "$GITHUB_SHA" \
+            --title "Android $RUDNAM_VERSION_NAME" \
+            --notes "versionCode $RUDNAM_VERSION_CODE. Upload rudnam-$RUDNAM_VERSION_NAME.aab in Google Play Console for a Play Store release." \
+            "rudnam-$RUDNAM_VERSION_NAME.apk" "rudnam-$RUDNAM_VERSION_NAME.aab"
